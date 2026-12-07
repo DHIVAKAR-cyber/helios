@@ -1,9 +1,46 @@
 import sqlite3
 import urllib.request
 import urllib.error
+import time
 from contextlib import closing
 
 SERVER_URL = "http://127.0.0.1:8081/telemetry"
+MAX_ATTEMPTS = 5
+
+
+def deliver(request):
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+
+        try:
+            with urllib.request.urlopen(
+                request, timeout=3
+            ) as response:
+
+                return response.status in (200, 201)
+
+        except urllib.error.HTTPError as error:
+            print(f"HTTP error: {error.code}")
+
+            if error.code not in (408, 429) and not (
+                500 <= error.code < 600
+            ):
+                return False
+
+        except (urllib.error.URLError, TimeoutError) as error:
+            print(f"Connection failed: {error}")
+
+        if attempt < MAX_ATTEMPTS:
+            delay = 2 ** attempt
+
+            print(
+                f"Attempt {attempt} failed. "
+                f"Retrying in {delay} seconds."
+            )
+
+            time.sleep(delay)
+
+    return False
+
 
 with closing(sqlite3.connect("telemetry.db")) as connection:
 
@@ -25,32 +62,15 @@ with closing(sqlite3.connect("telemetry.db")) as connection:
             method="POST"
         )
 
-        try:
-            with urllib.request.urlopen(
-                request, timeout=3
-            ) as response:
+        if not deliver(request):
+            print("Delivery unsuccessful. Event preserved.")
+            raise SystemExit(1)
 
-                status = response.status
+        with connection:
+            connection.execute("""
+                UPDATE telemetry
+                SET status = 'delivered'
+                WHERE event_id = ?
+            """, (event_id,))
 
-        except urllib.error.HTTPError as error:
-            print(f"Server rejected event: HTTP {error.code}")
-            break
-
-        except (urllib.error.URLError, TimeoutError) as error:
-            print(f"Delivery failed: {error}")
-            break
-
-        if status in (200, 201):
-
-            with connection:
-                connection.execute("""
-                    UPDATE telemetry
-                    SET status = 'delivered'
-                    WHERE event_id = ?
-                """, (event_id,))
-
-            print(f"Delivered: {event_id}")
-
-        else:
-            print(f"Unexpected response: {status}")
-            break
+        print(f"Delivered: {event_id}")
