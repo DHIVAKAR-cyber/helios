@@ -3,3 +3,8 @@
 /telemetry.db-journal
 /telemetry.db-wal
 /telemetry.db-shm
+/central.db
+/central.db-journal
+/central.db-wal
+/central.db-shm
+
