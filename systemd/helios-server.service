@@ -1,0 +1,12 @@
+[Unit]
+Description=HELIOS Telemetry Ingestion Server
+
+[Service]
+Type=simple
+WorkingDirectory=%h/helios
+ExecStart=/usr/bin/python3 -u %h/helios/server.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

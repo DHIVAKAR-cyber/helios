@@ -1,0 +1,8 @@
+[Unit]
+Description=HELIOS Telemetry Generation
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/helios
+ExecStart=/usr/bin/python3 -u %h/helios/station.py
+

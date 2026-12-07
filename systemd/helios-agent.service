@@ -1,0 +1,7 @@
+[Unit]
+Description=HELIOS Telemetry Delivery Agent
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/helios
+ExecStart=/usr/bin/python3 -u %h/helios/agent.py
