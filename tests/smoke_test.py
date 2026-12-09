@@ -11,6 +11,9 @@ with urllib.request.urlopen(
 ) as response:
     assert response.status == 200
 
+    body = response.read().decode("utf-8").strip()
+    assert body == "HELIOS is healthy"
+
 print("PASS: Health check")
 
 
