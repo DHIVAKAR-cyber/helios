@@ -1,0 +1,45 @@
+name: helios
+
+services:
+  server:
+    build: .
+    image: helios-app:0.4
+
+    ports:
+      - "127.0.0.1:8082:8081"
+
+    environment:
+      HELIOS_HOST: "0.0.0.0"
+      HELIOS_DB_PATH: "/data/central.db"
+
+    volumes:
+      - central-data:/data
+
+    restart: unless-stopped
+
+  station:
+    image: helios-app:0.4
+    profiles: ["manual"]
+
+    working_dir: /data
+    command: ["python3", "-u", "/app/station.py"]
+
+    volumes:
+      - station-data:/data
+
+  agent:
+    image: helios-app:0.4
+    profiles: ["manual"]
+
+    working_dir: /data
+    command: ["python3", "-u", "/app/agent.py"]
+
+    environment:
+      HELIOS_SERVER_URL: "http://server:8081/telemetry"
+
+    volumes:
+      - station-data:/data
+
+volumes:
+  central-data:
+  station-data:

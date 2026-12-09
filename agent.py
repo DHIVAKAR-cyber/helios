@@ -2,9 +2,13 @@ import sqlite3
 import urllib.request
 import urllib.error
 import time
+import os
 from contextlib import closing
 
-SERVER_URL = "http://127.0.0.1:8081/telemetry"
+SERVER_URL = os.environ.get(
+    "HELIOS_SERVER_URL",
+    "http://127.0.0.1:8081/telemetry"
+)
 MAX_ATTEMPTS = 5
 
 
