@@ -1,6 +1,7 @@
 pipeline {
-    agent any
-
+    agent {
+        label 'docker'
+}
     options {
         disableConcurrentBuilds()
         timeout(time: 10, unit: 'MINUTES')
