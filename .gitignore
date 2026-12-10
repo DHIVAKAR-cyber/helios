@@ -7,4 +7,6 @@
 /central.db-journal
 /central.db-wal
 /central.db-shm
-
+/systemd/
+/agent.jar
+/secret-file
