@@ -1,0 +1,6 @@
+vulnerabilities:
+  - id: CVE-2025-47273
+    purls:
+      - "pkg:pypi/setuptools@70.3.0"
+    expired_at: 2027-01-11
+    statement: "Suspected stale pip SBOM metadata. pip show reports package absent. Temporary exception pending reassessment."

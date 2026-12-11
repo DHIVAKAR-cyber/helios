@@ -1,9 +1,10 @@
+
 name: helios
 
 services:
   server:
     build: .
-    image: helios-app:0.4
+    image: helios-app:0.6
 
     ports:
       - "127.0.0.1:8082:8081"
@@ -18,21 +19,27 @@ services:
     restart: unless-stopped
 
   station:
-    image: helios-app:0.4
+    image: helios-app:0.6
     profiles: ["manual"]
 
     working_dir: /data
     command: ["python3", "-u", "/app/station.py"]
 
+    healthcheck:
+      disable: true
+
     volumes:
       - station-data:/data
 
   agent:
-    image: helios-app:0.4
+    image: helios-app:0.6
     profiles: ["manual"]
 
     working_dir: /data
     command: ["python3", "-u", "/app/agent.py"]
+
+    healthcheck:
+      disable: true
 
     environment:
       HELIOS_SERVER_URL: "http://server:8081/telemetry"

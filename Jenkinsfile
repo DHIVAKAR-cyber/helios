@@ -1,15 +1,20 @@
+
 pipeline {
     agent {
         label 'docker'
-}
+    }
+
     options {
         disableConcurrentBuilds()
-        timeout(time: 10, unit: 'MINUTES')
+        timeout(time: 20, unit: 'MINUTES')
         timestamps()
+        buildDiscarder(logRotator(
+            numToKeepStr: '20',
+            artifactNumToKeepStr: '10'
+        ))
     }
 
     stages {
-
         stage('Initialize') {
             steps {
                 script {
@@ -23,11 +28,58 @@ pipeline {
 
                     env.CI_IMAGE = "helios-ci:${env.CI_ID}"
                     env.CI_CONTAINER = "helios-test-${env.CI_ID}"
+                    env.REPORT_DIR = "reports-${env.CI_ID}"
                 }
+
+                sh 'mkdir -p "$REPORT_DIR"'
 
                 echo "Branch: ${env.BRANCH_NAME}"
                 echo "Build: ${env.BUILD_NUMBER}"
                 echo "Image: ${env.CI_IMAGE}"
+            }
+        }
+
+        stage('Security Preflight') {
+            steps {
+                sh '''
+                    set -eu
+
+                    id
+                    command -v docker
+                    docker info >/dev/null
+
+                    command -v trivy
+                    trivy --version
+
+                    test -r trivy.yaml
+                    test -r .trivyignore.yaml
+
+                    echo "Security preflight passed"
+                '''
+            }
+        }
+
+        stage('Source Security Scan') {
+            steps {
+                sh '''
+                    set -eu
+
+                    trivy fs \
+                        --scanners secret \
+                        --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
+                        --ignorefile "" \
+                        --exit-code 1 \
+                        --skip-dirs "$REPORT_DIR" \
+                        .
+
+                    trivy config \
+                        --severity HIGH,CRITICAL \
+                        --ignorefile "" \
+                        --exit-code 1 \
+                        --format json \
+                        --output "$REPORT_DIR/dockerfile.json" \
+                        Dockerfile
+                '''
             }
         }
 
@@ -42,7 +94,7 @@ pipeline {
                 sh '''
                     set -eu
 
-                    docker run --rm -d \
+                    docker run -d \
                         --name "$CI_CONTAINER" \
                         -e HELIOS_DB_PATH=/tmp/helios-test.db \
                         "$CI_IMAGE"
@@ -68,9 +120,76 @@ pipeline {
                 '''
             }
         }
+
+        stage('Security Reports') {
+            steps {
+                sh '''
+                    set -eu
+
+                    trivy image \
+                        --scanners vuln \
+                        --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
+                        --ignore-unfixed=false \
+                        --ignorefile "" \
+                        --exit-code 0 \
+                        --format json \
+                        --output "$REPORT_DIR/vulnerabilities.json" \
+                        "$CI_IMAGE"
+
+                    trivy image \
+                        --scanners license \
+                        --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
+                        --ignorefile "" \
+                        --exit-code 0 \
+                        --format json \
+                        --output "$REPORT_DIR/licenses.json" \
+                        "$CI_IMAGE"
+
+                    trivy image \
+                        --format cyclonedx \
+                        --exit-code 0 \
+                        --output "$REPORT_DIR/sbom.cdx.json" \
+                        "$CI_IMAGE"
+                '''
+            }
+        }
+
+        stage('Image Security Gate') {
+            steps {
+                sh '''
+                    set -eu
+
+                    trivy image \
+                        --scanners secret \
+                        --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
+                        --ignorefile "" \
+                        --exit-code 1 \
+                        "$CI_IMAGE"
+
+                    trivy --config trivy.yaml image \
+                        --format json \
+                        --output "$REPORT_DIR/vulnerability-policy.json" \
+                        "$CI_IMAGE"
+
+                    echo "Image security policy passed"
+                '''
+            }
+        }
     }
 
     post {
+        always {
+            script {
+                if (env.REPORT_DIR) {
+                    archiveArtifacts(
+                        artifacts: "${env.REPORT_DIR}/*.json",
+                        fingerprint: true,
+                        allowEmptyArchive: true
+                    )
+                }
+            }
+        }
+
         failure {
             sh '''
                 if [ -n "${CI_CONTAINER:-}" ]; then

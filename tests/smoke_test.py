@@ -1,5 +1,6 @@
 import json
 import sqlite3
+import os
 import urllib.request
 from contextlib import closing
 
@@ -52,7 +53,7 @@ print("PASS: Duplicate prevention")
 
 
 # Test 4: Verify database contents
-with closing(sqlite3.connect("/tmp/helios-test.db")) as conn:
+with closing(sqlite3.connect(os.getenv("HELIOS_DB_PATH", "/tmp/helios-test.db"))) as conn:
 
     count = conn.execute(
         "SELECT COUNT(*) FROM telemetry"
