@@ -1,0 +1,17 @@
+format: table
+
+exit-code: 1
+
+severity:
+  - HIGH
+  - CRITICAL
+
+ignorefile: .trivyignore.yaml
+
+scan:
+  scanners:
+    - vuln
+  show-suppressed: true
+
+vulnerability:
+  ignore-unfixed: true
