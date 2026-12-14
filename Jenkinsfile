@@ -167,10 +167,9 @@ pipeline {
                         "$CI_IMAGE"
 
                     trivy --config trivy.yaml image \
-    --ignorefile "" \
-    --format json \
-    --output "$REPORT_DIR/vulnerability-policy.json" \
-    "$CI_IMAGE"
+                        --format json \
+                        --output "$REPORT_DIR/vulnerability-policy.json" \
+                        "$CI_IMAGE"
 
                     echo "Image security policy passed"
                 '''
