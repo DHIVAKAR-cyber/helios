@@ -82,6 +82,43 @@ pipeline {
                 '''
             }
         }
+         
+                  stage('Terraform Validation') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "Checking Terraform environment"
+
+                    command -v terraform
+                    command -v bash
+
+                    bash scripts/validate-terraform.sh
+                '''
+            }
+        }
+
+        stage('Terraform Security Scan') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "Scanning Terraform configuration"
+
+                    trivy config \
+                        --severity HIGH,CRITICAL \
+                        --ignorefile "" \
+                        --exit-code 0 \
+                        --format json \
+                        --output "$REPORT_DIR/terraform-security.json" \
+                        infrastructure/terraform
+
+                    test -s "$REPORT_DIR/terraform-security.json"
+
+                    echo "Terraform security report generated"
+                '''
+            }
+        }
 
         stage('Build Image') {
             steps {
