@@ -1,0 +1,36 @@
+---
+- name: Verify HELIOS application health
+  hosts: helios_servers
+  gather_facts: false
+
+  vars:
+    expected_response: "HELIOS is healthy"
+
+  tasks:
+    - name: Check HELIOS health endpoint
+      ansible.builtin.uri:
+        url: "http://{{ helios_host }}:{{ helios_port }}/health"
+        method: GET
+        status_code: 200
+        return_content: true
+        timeout: 5
+        follow_redirects: none
+      register: health_result
+      retries: 3
+      delay: 2
+      until: health_result.status | default(-1) == 200
+      changed_when: false
+
+    - name: Validate HELIOS response body
+      ansible.builtin.assert:
+        that:
+          - health_result.content | trim == expected_response
+        fail_msg: "HELIOS returned an unexpected health response"
+        success_msg: "HELIOS health response verified"
+
+    - name: Display health verification result
+      ansible.builtin.debug:
+        msg:
+          - "Server: {{ inventory_hostname }}"
+          - "HTTP status: {{ health_result.status }}"
+          - "Response: {{ health_result.content | trim }}"
