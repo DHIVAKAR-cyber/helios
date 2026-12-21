@@ -1,31 +1,31 @@
 resource "aws_subnet" "helios" {
-  for_each = local.subnets
+  for_each = var.subnets
 
-  vpc_id            = aws_vpc.helios.id
+  vpc_id            = var.vpc_id
   cidr_block        = each.value.cidr
   availability_zone = each.value.az
 
   map_public_ip_on_launch = false
 
   tags = merge(
-    local.common_tags,
+    var.common_tags,
     {
-      Name = "${local.name_prefix}-${replace(each.key, "_", "-")}"
+      Name = "${var.name_prefix}-${replace(each.key, "_", "-")}"
     }
   )
 }
 resource "aws_internet_gateway" "helios" {
-  vpc_id = aws_vpc.helios.id
+  vpc_id = var.vpc_id
 
-  tags = merge(local.common_tags, {
-    Name = "${local.name_prefix}-igw"
+  tags = merge(var.common_tags, {
+    Name = "${var.name_prefix}-igw"
   })
 }
 resource "aws_route_table" "public" {
-  vpc_id = aws_vpc.helios.id
+  vpc_id = var.vpc_id
 
-  tags = merge(local.common_tags, {
-    Name = "${local.name_prefix}-public-rt"
+  tags = merge(var.common_tags, {
+    Name = "${var.name_prefix}-public-rt"
   })
 }
 resource "aws_route" "public_internet" {
@@ -36,7 +36,7 @@ resource "aws_route" "public_internet" {
 
 resource "aws_route_table_association" "public" {
   for_each = {
-    for key, subnet in local.subnets :
+    for key, subnet in var.subnets :
     key => subnet
     if startswith(key, "public_")
   }
@@ -46,16 +46,16 @@ resource "aws_route_table_association" "public" {
 }
 
 resource "aws_route_table" "private" {
-  vpc_id = aws_vpc.helios.id
+  vpc_id = var.vpc_id
 
-  tags = merge(local.common_tags, {
-    Name = "${local.name_prefix}-private-rt"
+  tags = merge(var.common_tags, {
+    Name = "${var.name_prefix}-private-rt"
   })
 }
 
 resource "aws_route_table_association" "private" {
   for_each = {
-    for key, subnet in local.subnets :
+    for key, subnet in var.subnets :
     key => subnet
     if startswith(key, "private_")
   }
@@ -66,8 +66,8 @@ resource "aws_route_table_association" "private" {
 resource "aws_eip" "nat" {
   domain = "vpc"
 
-  tags = merge(local.common_tags, {
-    Name = "${local.name_prefix}-nat-eip"
+  tags = merge(var.common_tags, {
+    Name = "${var.name_prefix}-nat-eip"
   })
 }
 resource "aws_nat_gateway" "helios" {
@@ -76,8 +76,8 @@ resource "aws_nat_gateway" "helios" {
   connectivity_type = "public"
   availability_mode = "zonal"
 
-  tags = merge(local.common_tags, {
-    Name = "${local.name_prefix}-nat"
+  tags = merge(var.common_tags, {
+    Name = "${var.name_prefix}-nat"
   })
 
   depends_on = [aws_internet_gateway.helios]

@@ -10,10 +10,5 @@ output "vpc_cidr" {
 
 output "subnet_ids" {
   description = "HELIOS subnet identifiers"
-
-  value = {
-    for key, subnet in aws_subnet.helios :
-    key => subnet.id
-  }
+  value       = module.network.subnet_ids
 }
-

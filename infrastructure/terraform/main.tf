@@ -10,3 +10,11 @@ resource "aws_vpc" "helios" {
     }
   )
 }
+module "network" {
+  source = "./modules/network"
+
+  vpc_id      = aws_vpc.helios.id
+  name_prefix = local.name_prefix
+  common_tags = local.common_tags
+  subnets     = local.subnets
+}
