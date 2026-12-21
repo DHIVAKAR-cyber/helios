@@ -81,9 +81,8 @@ pipeline {
                         Dockerfile
                 '''
             }
-        }
-         
-                  stage('Terraform Validation') {
+        }         
+       stage('Terraform Validation') {
             steps {
                 sh '''
                     set -eu
