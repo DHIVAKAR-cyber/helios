@@ -1,0 +1,8 @@
+---
+helios_station_id: "{{ inventory_hostname }}"
+
+helios_config_dir: "{{ ansible_facts['env']['HOME'] }}/.config/helios-lab/{{ inventory_hostname }}"
+
+helios_data_dir: "{{ ansible_facts['env']['HOME'] }}/.local/share/helios-lab/{{ inventory_hostname }}"
+
+helios_station_db_path: "{{ helios_data_dir }}/telemetry.db"

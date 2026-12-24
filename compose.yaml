@@ -4,7 +4,7 @@ name: helios
 services:
   server:
     build: .
-    image: helios-app:0.6
+    image: helios-app:0.7
 
     ports:
       - "127.0.0.1:8082:8081"
@@ -19,11 +19,15 @@ services:
     restart: unless-stopped
 
   station:
-    image: helios-app:0.6
+    image: helios-app:0.7
     profiles: ["manual"]
 
     working_dir: /data
     command: ["python3", "-u", "/app/station.py"]
+
+    environment:
+      HELIOS_STATION_ID: ${HELIOS_STATION_ID:-station-01}
+      HELIOS_STATION_DB_PATH: /data/telemetry.db
 
     healthcheck:
       disable: true
@@ -32,7 +36,7 @@ services:
       - station-data:/data
 
   agent:
-    image: helios-app:0.6
+    image: helios-app:0.7
     profiles: ["manual"]
 
     working_dir: /data
@@ -43,6 +47,7 @@ services:
 
     environment:
       HELIOS_SERVER_URL: "http://server:8081/telemetry"
+      HELIOS_STATION_DB_PATH: "/data/telemetry.db"
 
     volumes:
       - station-data:/data

@@ -1,0 +1,63 @@
+---
+- name: Execute HELIOS telemetry stations
+  hosts: stations
+  gather_facts: true
+
+  vars:
+    helios_station_script: "{{ playbook_dir }}/../../../station.py"
+
+  tasks:
+
+    - name: Verify station application exists
+      ansible.builtin.stat:
+        path: "{{ helios_station_script }}"
+      register: station_script
+
+    - name: Verify station data directory exists
+      ansible.builtin.stat:
+        path: "{{ helios_data_dir }}"
+      register: station_directory
+
+    - name: Validate station execution prerequisites
+      ansible.builtin.assert:
+        that:
+          - station_script.stat.exists
+          - station_script.stat.isreg | default(false)
+          - station_directory.stat.isdir | default(false)
+          - helios_station_id == inventory_hostname
+          - helios_station_db_path == helios_data_dir ~ '/telemetry.db'
+        fail_msg: "Station prerequisites are invalid"
+        success_msg: "Station is ready for execution"
+
+    - name: Generate telemetry events
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - "{{ helios_station_script }}"
+      environment:
+        HELIOS_STATION_ID: "{{ helios_station_id }}"
+        HELIOS_STATION_DB_PATH: "{{ helios_station_db_path }}"
+      register: station_result
+
+    - name: Validate generated telemetry
+      ansible.builtin.assert:
+        that:
+          - station_result.stdout_lines | length == 3
+          - >-
+            station_result.stdout_lines
+            | map('from_json')
+            | map(attribute='station_id')
+            | unique
+            | list == [helios_station_id]
+        fail_msg: "Unexpected telemetry output"
+        success_msg: "Telemetry identity verified"
+      when: not ansible_check_mode
+
+    - name: Display station execution summary
+      ansible.builtin.debug:
+        msg:
+          - "Station: {{ helios_station_id }}"
+          - "Database: {{ helios_station_db_path }}"
+          - "Events generated: {{ station_result.stdout_lines | length }}"
+          - "Exit code: {{ station_result.rc }}"
+      when: not ansible_check_mode
