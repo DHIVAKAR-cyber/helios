@@ -1,0 +1,63 @@
+---
+- name: Deliver HELIOS telemetry events
+  hosts: stations
+  gather_facts: true
+
+  vars:
+    helios_agent_script: "{{ playbook_dir }}/../../../agent.py"
+
+  tasks:
+    - name: Check HELIOS central server health
+      ansible.builtin.uri:
+        url: "http://{{ helios_host }}:{{ helios_port }}/health"
+        method: GET
+        status_code: 200
+        return_content: true
+        timeout: 5
+        follow_redirects: none
+      register: health_result
+      retries: 3
+      delay: 2
+      until: health_result.status | default(-1) == 200
+      changed_when: false
+    - name: Validate HELIOS health response
+      ansible.builtin.assert:
+        that:
+          - health_result.content | trim == "HELIOS is healthy"
+        fail_msg: "Unexpected HELIOS health response"
+        success_msg: "Central server health verified"
+    - name: Check station database
+      ansible.builtin.stat:
+        path: "{{ helios_station_db_path }}"
+      register: station_database
+    - name: Validate station database
+      ansible.builtin.assert:
+        that:
+          - station_database.stat.exists
+          - station_database.stat.isreg | default(false)
+          - station_database.stat.size | default(0) > 0
+          - station_database.stat.readable | default(false)
+          - station_database.stat.writeable | default(false)
+        fail_msg: "Station database is missing, empty or inaccessible"
+        success_msg: "Station database prerequisites verified"
+
+    - name: Execute HELIOS delivery agent
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - "{{ helios_agent_script }}"
+      environment:
+        HELIOS_SERVER_URL: "{{ helios_server_url }}"
+        HELIOS_STATION_DB_PATH: "{{ helios_station_db_path }}"
+      register: agent_result
+      changed_when: "'Delivered:' in agent_result.stdout"
+      when: not ansible_check_mode
+    - name: Display HELIOS delivery summary
+      ansible.builtin.debug:
+        msg:
+          - "Station: {{ helios_station_id }}"
+          - "Server: {{ helios_server_url }}"
+          - "Exit code: {{ agent_result.rc }}"
+          - "Changed: {{ agent_result.changed }}"
+          - "Output: {{ agent_result.stdout_lines }}"
+      when: not ansible_check_mode

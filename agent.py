@@ -11,6 +11,15 @@ SERVER_URL = os.environ.get(
 )
 MAX_ATTEMPTS = 5
 
+DB_PATH = os.environ.get(
+    "HELIOS_STATION_DB_PATH",
+    "telemetry.db"
+)
+
+if not DB_PATH.strip():
+    raise SystemExit(
+        "ERROR: HELIOS_STATION_DB_PATH cannot be empty"
+    )
 
 def deliver(request):
     for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -46,7 +55,7 @@ def deliver(request):
     return False
 
 
-with closing(sqlite3.connect("telemetry.db")) as connection:
+with closing(sqlite3.connect(DB_PATH)) as connection:
 
     events = connection.execute("""
         SELECT event_id, payload

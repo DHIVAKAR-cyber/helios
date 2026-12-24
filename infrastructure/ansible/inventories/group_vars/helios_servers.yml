@@ -1,0 +1,10 @@
+---
+helios_environment: dev
+
+helios_station_id: station-01
+
+helios_log_level: INFO
+
+helios_config_dir: "{{ ansible_facts['env']['HOME'] }}/.config/helios-lab"
+
+helios_server_url: "http://{{ helios_host }}:{{ helios_port }}/telemetry"

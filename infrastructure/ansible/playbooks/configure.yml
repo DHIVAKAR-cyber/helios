@@ -1,0 +1,37 @@
+---
+- name: Manage HELIOS application configuration
+  hosts: helios_servers
+  gather_facts: true
+
+  tasks:
+
+    - name: Validate station configuration
+      ansible.builtin.assert:
+        that:
+          - helios_station_id is defined
+          - helios_station_id | trim | length > 0
+          - helios_station_id is match('^[A-Za-z0-9][A-Za-z0-9_-]*$')
+          - helios_server_url is defined
+          - helios_config_dir is defined
+        fail_msg: "Invalid HELIOS configuration"
+        success_msg: "HELIOS configuration validated"
+
+    - name: Create HELIOS configuration directory
+      ansible.builtin.file:
+        path: "{{ helios_config_dir }}"
+        state: directory
+        mode: "0750"
+
+    - name: Create HELIOS station data directory
+      ansible.builtin.file:
+        path: "{{ helios_data_dir }}"
+        state: directory
+        mode: "0700"
+      when: helios_data_dir is defined
+
+    - name: Generate HELIOS environment configuration
+      ansible.builtin.template:
+        src: ../templates/helios.env.j2
+        dest: "{{ helios_config_dir }}/helios.env"
+        mode: "0600"
+        backup: true
